@@ -1,4 +1,6 @@
 using BookingBot.Configuration;
+using BookingBot.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -18,9 +20,19 @@ builder.Services.AddOptions<BotOptions>()
         "Не задан токен бота: заполните appsettings.Local.json или переменную окружения Bot__Token")
     .ValidateOnStart();
 
+builder.Services.AddDbContext<BookingDbContext>(o =>
+    o.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=bookingbot.db"));
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ITelegramBotClient>(sp =>
     new TelegramBotClient(sp.GetRequiredService<IOptions<BotOptions>>().Value.Token));
 
 var host = builder.Build();
+
+using (var scope = host.Services.CreateScope())
+{
+    // Создаёт файл БД и начальные услуги при первом запуске.
+    await scope.ServiceProvider.GetRequiredService<BookingDbContext>().Database.EnsureCreatedAsync();
+}
+
 await host.RunAsync();
