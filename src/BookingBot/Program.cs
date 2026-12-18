@@ -33,6 +33,7 @@ builder.Services.AddSingleton<SalonClock>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddSingleton<UpdateHandler>();
 builder.Services.AddHostedService<BotPollingService>();
+builder.Services.AddHostedService<ReminderWorker>();
 
 var host = builder.Build();
 

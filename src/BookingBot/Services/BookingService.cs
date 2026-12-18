@@ -11,6 +11,8 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
 {
     private readonly BotOptions _opt = options.Value;
 
+    public static readonly TimeSpan MinLeadTimeForReminder = TimeSpan.FromHours(3);
+
     public Task<List<Service>> GetServicesAsync(CancellationToken ct = default) =>
         db.Services.Where(s => s.IsActive).OrderBy(s => s.Id).ToListAsync(ct);
 
@@ -77,6 +79,8 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
             StartsAt = startsAt,
             EndsAt = startsAt.AddMinutes(service.DurationMinutes),
             CreatedAtUtc = clock.UtcNow,
+            // Если визит совсем скоро, хватит подтверждения — отдельное напоминание не нужно.
+            ReminderSent = startsAt - clock.Now < MinLeadTimeForReminder,
         };
         db.Appointments.Add(appointment);
         await db.SaveChangesAsync(ct);
@@ -106,5 +110,22 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
         appointment.IsCancelled = true;
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    /// <summary>Записи, о которых пора напомнить: визит в пределах окна напоминания и напоминание ещё не отправлено.</summary>
+    public Task<List<Appointment>> GetDueRemindersAsync(CancellationToken ct = default)
+    {
+        var now = clock.Now;
+        var until = now.AddHours(_opt.ReminderHoursBefore);
+        return db.Appointments.Include(a => a.Service)
+            .Where(a => !a.IsCancelled && !a.ReminderSent && a.StartsAt > now && a.StartsAt <= until)
+            .OrderBy(a => a.StartsAt)
+            .ToListAsync(ct);
+    }
+
+    public async Task MarkReminderSentAsync(int appointmentId, CancellationToken ct = default)
+    {
+        await db.Appointments.Where(a => a.Id == appointmentId)
+            .ExecuteUpdateAsync(u => u.SetProperty(a => a.ReminderSent, true), ct);
     }
 }
