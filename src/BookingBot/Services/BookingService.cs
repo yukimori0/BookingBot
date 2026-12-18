@@ -13,6 +13,9 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
 
     public static readonly TimeSpan MinLeadTimeForReminder = TimeSpan.FromHours(3);
 
+    /// <summary>Одна на процесс: BookingService создаётся заново на каждое обновление.</summary>
+    private static readonly SemaphoreSlim BookingLock = new(1, 1);
+
     public Task<List<Service>> GetServicesAsync(CancellationToken ct = default) =>
         db.Services.Where(s => s.IsActive).OrderBy(s => s.Id).ToListAsync(ct);
 
@@ -64,6 +67,24 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
         var service = await GetServiceAsync(serviceId, ct);
         if (service is null)
             return (BookingResult.ServiceNotFound, null);
+
+        // Проверка и сохранение идут под общей блокировкой: иначе два клиента,
+        // одновременно подтвердившие одно время, оба прошли бы проверку.
+        await BookingLock.WaitAsync(ct);
+        try
+        {
+            return await BookLockedAsync(chatId, clientName, service, startsAt, ct);
+        }
+        finally
+        {
+            BookingLock.Release();
+        }
+    }
+
+    private async Task<(BookingResult Result, Appointment? Appointment)> BookLockedAsync(
+        long chatId, string clientName, Service service, DateTime startsAt, CancellationToken ct)
+    {
+        var serviceId = service.Id;
 
         // Повторная проверка: слот мог занять другой клиент, пока этот выбирал.
         var free = await GetFreeSlotsAsync(serviceId, DateOnly.FromDateTime(startsAt), ct);
