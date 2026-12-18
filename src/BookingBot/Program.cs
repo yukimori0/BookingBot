@@ -1,5 +1,7 @@
+using BookingBot.Bot;
 using BookingBot.Configuration;
 using BookingBot.Data;
+using BookingBot.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +28,11 @@ builder.Services.AddDbContext<BookingDbContext>(o =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ITelegramBotClient>(sp =>
     new TelegramBotClient(sp.GetRequiredService<IOptions<BotOptions>>().Value.Token));
+
+builder.Services.AddSingleton<SalonClock>();
+builder.Services.AddScoped<BookingService>();
+builder.Services.AddSingleton<UpdateHandler>();
+builder.Services.AddHostedService<BotPollingService>();
 
 var host = builder.Build();
 
