@@ -13,7 +13,6 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
 
     public static readonly TimeSpan MinLeadTimeForReminder = TimeSpan.FromHours(3);
 
-    /// <summary>Одна на процесс: BookingService создаётся заново на каждое обновление.</summary>
     private static readonly SemaphoreSlim BookingLock = new(1, 1);
 
     public Task<List<Service>> GetServicesAsync(CancellationToken ct = default) =>
@@ -22,7 +21,6 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
     public Task<Service?> GetServiceAsync(int id, CancellationToken ct = default) =>
         db.Services.FirstOrDefaultAsync(s => s.Id == id && s.IsActive, ct);
 
-    /// <summary>Рабочие дни, доступные для записи, начиная с сегодняшнего.</summary>
     public IReadOnlyList<DateOnly> GetBookableDates()
     {
         var today = clock.Today;
@@ -68,8 +66,6 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
         if (service is null)
             return (BookingResult.ServiceNotFound, null);
 
-        // Проверка и сохранение идут под общей блокировкой: иначе два клиента,
-        // одновременно подтвердившие одно время, оба прошли бы проверку.
         await BookingLock.WaitAsync(ct);
         try
         {
@@ -86,7 +82,6 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
     {
         var serviceId = service.Id;
 
-        // Повторная проверка: слот мог занять другой клиент, пока этот выбирал.
         var free = await GetFreeSlotsAsync(serviceId, DateOnly.FromDateTime(startsAt), ct);
         if (!free.Contains(startsAt))
             return (BookingResult.SlotUnavailable, null);
@@ -100,7 +95,6 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
             StartsAt = startsAt,
             EndsAt = startsAt.AddMinutes(service.DurationMinutes),
             CreatedAtUtc = clock.UtcNow,
-            // Если визит совсем скоро, хватит подтверждения — отдельное напоминание не нужно.
             ReminderSent = startsAt - clock.Now < MinLeadTimeForReminder,
         };
         db.Appointments.Add(appointment);
@@ -121,7 +115,6 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
         db.Appointments.Include(a => a.Service)
             .FirstOrDefaultAsync(a => a.Id == appointmentId && a.ChatId == chatId && !a.IsCancelled, ct);
 
-    /// <summary>Отменяет будущую запись клиента. Возвращает false, если запись не найдена или уже прошла.</summary>
     public async Task<bool> CancelAsync(long chatId, int appointmentId, CancellationToken ct = default)
     {
         var appointment = await GetOwnAsync(chatId, appointmentId, ct);
@@ -133,7 +126,6 @@ public sealed class BookingService(BookingDbContext db, SalonClock clock, IOptio
         return true;
     }
 
-    /// <summary>Записи, о которых пора напомнить: визит в пределах окна напоминания и напоминание ещё не отправлено.</summary>
     public Task<List<Appointment>> GetDueRemindersAsync(CancellationToken ct = default)
     {
         var now = clock.Now;

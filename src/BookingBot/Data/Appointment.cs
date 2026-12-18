@@ -9,10 +9,8 @@ public sealed class Appointment
     public int ServiceId { get; set; }
     public Service Service { get; set; } = null!;
 
-    /// <summary>Время начала в часовом поясе салона.</summary>
     public DateTime StartsAt { get; set; }
 
-    /// <summary>Время окончания в часовом поясе салона.</summary>
     public DateTime EndsAt { get; set; }
 
     public bool IsCancelled { get; set; }

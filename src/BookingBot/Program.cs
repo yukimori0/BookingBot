@@ -11,7 +11,6 @@ using Telegram.Bot;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-// Локальный файл с токеном (в .gitignore) и переменные окружения перекрывают appsettings.json.
 builder.Configuration
     .AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false)
     .AddEnvironmentVariables();
@@ -39,7 +38,6 @@ var host = builder.Build();
 
 using (var scope = host.Services.CreateScope())
 {
-    // Создаёт файл БД и начальные услуги при первом запуске.
     await scope.ServiceProvider.GetRequiredService<BookingDbContext>().Database.EnsureCreatedAsync();
 }
 

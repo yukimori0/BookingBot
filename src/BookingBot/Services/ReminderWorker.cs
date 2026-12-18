@@ -7,7 +7,6 @@ using Telegram.Bot.Exceptions;
 
 namespace BookingBot.Services;
 
-/// <summary>Раз в минуту рассылает напоминания о предстоящих визитах.</summary>
 public sealed class ReminderWorker(
     IServiceScopeFactory scopeFactory,
     ITelegramBotClient bot,
@@ -47,11 +46,9 @@ public sealed class ReminderWorker(
             }
             catch (ApiRequestException ex) when (ex.ErrorCode is 400 or 403)
             {
-                // Пользователь заблокировал бота или чат недоступен — повторять бессмысленно.
                 logger.LogWarning("Не удалось отправить напоминание по записи {Id}: {Error}", a.Id, ex.Message);
             }
 
-            // Флаг сохраняется в БД, поэтому после перезапуска напоминание не придёт повторно.
             await booking.MarkReminderSentAsync(a.Id, ct);
         }
     }

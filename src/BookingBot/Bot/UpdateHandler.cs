@@ -223,7 +223,6 @@ public sealed class UpdateHandler(
         }
         catch (ApiRequestException ex) when (ex.Message.Contains("message is not modified"))
         {
-            // Пользователь нажал ту же кнопку повторно — ничего не делаем.
         }
     }
 }

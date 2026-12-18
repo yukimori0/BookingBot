@@ -3,7 +3,6 @@ using Microsoft.Extensions.Options;
 
 namespace BookingBot.Services;
 
-/// <summary>Текущее время в часовом поясе салона.</summary>
 public sealed class SalonClock(TimeProvider timeProvider, IOptions<BotOptions> options)
 {
     private readonly TimeZoneInfo _zone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);

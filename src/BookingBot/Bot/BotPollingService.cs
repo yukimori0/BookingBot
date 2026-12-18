@@ -7,7 +7,6 @@ using Telegram.Bot.Types.Enums;
 
 namespace BookingBot.Bot;
 
-/// <summary>Получает обновления от Telegram через long polling.</summary>
 public sealed class BotPollingService(ITelegramBotClient bot, UpdateHandler handler, ILogger<BotPollingService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

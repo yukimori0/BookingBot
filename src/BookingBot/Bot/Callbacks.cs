@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace BookingBot.Bot;
 
-/// <summary>Форматы callback_data для inline-кнопок (не длиннее 64 байт).</summary>
 public static class Callbacks
 {
     public const string Services = "book";
