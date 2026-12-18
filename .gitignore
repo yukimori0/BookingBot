@@ -1,0 +1,19 @@
+# Build
+bin/
+obj/
+.vs/
+*.user
+
+# Секреты: токен бота хранится только локально
+appsettings.Local.json
+appsettings.*.Local.json
+*.env
+secrets.json
+
+# Локальная база данных
+*.db
+*.db-shm
+*.db-wal
+
+# Тесты не публикуются в репозиторий
+tests/
